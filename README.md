@@ -11,6 +11,8 @@
 [![Laravel Version](https://img.shields.io/packagist/dependency-v/kirchdev/laravel-device-sessions/illuminate%2Fsupport?style=flat-square&label=laravel&color=ff2d20)](https://packagist.org/packages/kirchdev/laravel-device-sessions)
 [![License: MIT](https://img.shields.io/packagist/l/kirchdev/laravel-device-sessions.svg?style=flat-square&color=10b981)](LICENSE)
 
+**Looking for Laravel Rust or Laravel Go?** → [laravel-rust-device-sessions](https://github.com/kirchDev/laravel-rust-device-sessions) · [laravel-go-device-sessions](https://github.com/kirchDev/laravel-go-device-sessions)
+
 </div>
 
 ---
