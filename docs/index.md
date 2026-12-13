@@ -63,6 +63,3 @@ Remember-me logins are now device-bound, and the device list fills automatically
 
 ::page-cards
 ::
-
-::page-cards{path="/contributing"}
-::
