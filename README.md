@@ -1,6 +1,9 @@
 <div align="center">
 
-# 📱 laravel-device-sessions
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/_assets/brand/wordmark-dark.svg">
+  <img alt="laravel-device-sessions" src="docs/_assets/brand/wordmark.svg" height="40">
+</picture>
 
 **Device-bound login sessions for Laravel — per-device "remember me" tokens, a "where am I signed in" list, and revoke/rename. Privacy-respecting and Fortify-agnostic.**
 
@@ -202,6 +205,10 @@ The test suite runs via Testbench + in-memory SQLite — no host app required.
 ## 🤝 Contributing
 
 PRs welcome against `dev` — setup, checks and the Conventional Commits rule are in [CONTRIBUTING.md](CONTRIBUTING.md). Husky runs Pint + Larastan + oxlint + oxfmt on `git commit`, so you can mostly forget about style.
+
+## 🎨 Assets & Branding
+
+The [wordmark](docs/_assets/brand/wordmark.svg) pairs an [AI-generated image mark](docs/_assets/brand/mark.svg) (placeholder artwork) with lettering set in Geist Bold. [Branding details](docs/3.contributing/3.branding.md)
 
 ## 🛣️ Versioning
 
