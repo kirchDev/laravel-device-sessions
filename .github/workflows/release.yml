@@ -3,7 +3,7 @@
 # A Packagist package: the tag is what Composer resolves, so nothing is
 # published from here.
 
-name: Release Please
+name: Release
 
 on:
   push:
@@ -16,6 +16,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: kirchDev/workflows/.github/workflows/_release-please.yml@e3abe515daa69d2a65794a96608d698daaf389ce # v0.19.1
+    uses: kirchDev/workflows/.github/workflows/_release-please.yml@170af7af4df6fc753582b4911ce03539e0b62dc1 # v0.20.0
     secrets:
       BWS_ACCESS_TOKEN: ${{ secrets.BWS_ACCESS_TOKEN }}
