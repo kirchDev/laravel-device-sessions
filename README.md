@@ -212,7 +212,7 @@ The [wordmark](docs/_assets/brand/wordmark.svg) pairs an [AI-generated image mar
 
 ## 🛣️ Versioning
 
-[Semantic Versioning](https://semver.org/). Release notes in [CHANGELOG.md](CHANGELOG.md) — managed by [release-please](https://github.com/googleapis/release-please).
+[Semantic Versioning](https://semver.org/). Release notes in [CHANGELOG.md](CHANGELOG.md) — managed by [bumpthis](https://github.com/kirchDev/bumpthis).
 
 ## 📄 License
 
