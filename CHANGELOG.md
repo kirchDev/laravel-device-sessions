@@ -1,5 +1,17 @@
 # Changelog
 
+# 0.8.0 (2026-12-22)
+
+## Features
+
+- **docs:** add the generated brand assets (#70, [92c1410](https://github.com/kirchdev/laravel-device-sessions/commit/92c141020f20287d9d45ebafad187ec11f827fb5))
+
+## Documentation
+
+- link the package's ports to the other Laravel stacks (#63, [9ad2b2f](https://github.com/kirchdev/laravel-device-sessions/commit/9ad2b2f44ef57e4fb4f48e97db878b1032f1d389))
+- correct the test fixture's key type in the agent instructions (#63, [560b6e6](https://github.com/kirchdev/laravel-device-sessions/commit/560b6e680894e91097cbd62127be8c846e16ebeb))
+- name the frameworks Laravel for Go and Laravel for Rust (#68, [f58393a](https://github.com/kirchdev/laravel-device-sessions/commit/f58393af5feeb13a991740d0ce557fb9bddabaf5))
+
 ## [0.7.1](https://github.com/kirchDev/laravel-device-sessions/compare/v0.7.0...v0.7.1) (2026-11-25)
 
 
