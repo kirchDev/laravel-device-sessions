@@ -6,7 +6,7 @@ Standalone Composer library (no host app) that adds device-bound login sessions 
 
 - Gate: `pnpm check && composer larastan && composer test` (`verify` in `.tituskirch-skills.json`). One test: `composer test -- --filter=Name`. Style: `composer pint`, `composer pint:fix`.
 - Husky runs lint-staged (Pint, Larastan, oxlint, oxfmt) and commitlint. Never `--no-verify` unless asked.
-- Conventional Commits. Work lands on `dev`; release-please releases from `main`.
+- Conventional Commits. Work lands on `dev`; bumpthis releases from `main`.
 
 ## Architecture
 
