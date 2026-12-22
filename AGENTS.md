@@ -6,7 +6,7 @@ Standalone Composer library (no host app) that adds device-bound login sessions 
 
 - Gate: `pnpm check && composer larastan && composer test` (`verify` in `.tituskirch-skills.json`). One test: `composer test -- --filter=Name`. Style: `composer pint`, `composer pint:fix`.
 - Husky runs lint-staged (Pint, Larastan, oxlint, oxfmt) and commitlint. Never `--no-verify` unless asked.
-- Conventional Commits. Work lands on `dev`; release-please releases from `main`.
+- Conventional Commits. Work lands on `dev`; bumpthis releases from `main`.
 
 ## Architecture
 
@@ -27,5 +27,5 @@ Standalone Composer library (no host app) that adds device-bound login sessions 
 - Migrations read `device-sessions.keys.*` and `table_names.*` at run time, so hosts set them before migrating. `user_key_type` must match the users table's key type.
 - Source migrations are named `0001_01_01_<sequence>_<name>.php`; a new one takes the next sequence. Publishing strips the prefix and stamps the publish time, so the sequence is the only thing ordering them — the remember-token table's foreign key needs `user_devices` first. `MigrationPublishingTest` guards names and order.
 - Published paths contain a literal `/./`; normalise it in assertions (`normalisePath()`).
-- Test setup goes in `tests/TestCase.php` / `tests/Pest.php`; there is no `bootstrap/app.php`. The fixture User uses `HasDeviceSessions` and UUID keys. After `migrate:fresh`, call `TestCase::restoreBaselineSchema()`, not the package path alone — PostgreSQL rejects the re-migrate.
+- Test setup goes in `tests/TestCase.php` / `tests/Pest.php`; there is no `bootstrap/app.php`. The fixture User uses `HasDeviceSessions` and integer keys; `UuidKeysTestCase` / `UlidKeysTestCase` swap in `UuidUser` / `UlidUser`. After `migrate:fresh`, call `TestCase::restoreBaselineSchema()`, not the package path alone — PostgreSQL rejects the re-migrate.
 - `resources/boost/` ships to consumers. Laravel Boost finds it by path only (`resources/boost/{guidelines,skills}`), so a rename drops it silently. Every guideline always loads and one that throws renders empty: keep `$assist` calls within the allowlist `BoostResourcesTest` checks. A `SKILL.md` needs flat `name` / `description` frontmatter or Boost discards it.

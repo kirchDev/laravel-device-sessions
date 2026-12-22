@@ -1,6 +1,9 @@
 <div align="center">
 
-# 📱 laravel-device-sessions
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/_assets/brand/wordmark-dark.svg">
+  <img alt="laravel-device-sessions" src="docs/_assets/brand/wordmark.svg" height="40">
+</picture>
 
 **Device-bound login sessions for Laravel — per-device "remember me" tokens, a "where am I signed in" list, and revoke/rename. Privacy-respecting and Fortify-agnostic.**
 
@@ -10,6 +13,8 @@
 [![PHP Version](https://img.shields.io/packagist/dependency-v/kirchdev/laravel-device-sessions/php?style=flat-square&color=8993be)](https://packagist.org/packages/kirchdev/laravel-device-sessions)
 [![Laravel Version](https://img.shields.io/packagist/dependency-v/kirchdev/laravel-device-sessions/illuminate%2Fsupport?style=flat-square&label=laravel&color=ff2d20)](https://packagist.org/packages/kirchdev/laravel-device-sessions)
 [![License: MIT](https://img.shields.io/packagist/l/kirchdev/laravel-device-sessions.svg?style=flat-square&color=10b981)](LICENSE)
+
+**Looking for Laravel for Rust or Laravel for Go?** → [laravel-rust-device-sessions](https://github.com/kirchDev/laravel-rust-device-sessions) · [laravel-go-device-sessions](https://github.com/kirchDev/laravel-go-device-sessions)
 
 </div>
 
@@ -201,9 +206,13 @@ The test suite runs via Testbench + in-memory SQLite — no host app required.
 
 PRs welcome against `dev` — setup, checks and the Conventional Commits rule are in [CONTRIBUTING.md](CONTRIBUTING.md). Husky runs Pint + Larastan + oxlint + oxfmt on `git commit`, so you can mostly forget about style.
 
+## 🎨 Assets & Branding
+
+The [wordmark](docs/_assets/brand/wordmark.svg) pairs an [AI-generated image mark](docs/_assets/brand/mark.svg) (placeholder artwork) with lettering set in Geist Bold. [Branding details](docs/3.contributing/3.branding.md)
+
 ## 🛣️ Versioning
 
-[Semantic Versioning](https://semver.org/). Release notes in [CHANGELOG.md](CHANGELOG.md) — managed by [release-please](https://github.com/googleapis/release-please).
+[Semantic Versioning](https://semver.org/). Release notes in [CHANGELOG.md](CHANGELOG.md) — managed by [bumpthis](https://github.com/kirchDev/bumpthis).
 
 ## 📄 License
 

@@ -34,7 +34,7 @@ pnpm install   # wires the husky hooks
 
 ## Releases
 
-release-please opens a release PR from the `feat` / `fix` commits on `main`; merging it tags the release, which Packagist picks up.
+bumpthis opens a release PR from the `feat` / `fix` commits on `main`; merging it tags the release, which Packagist picks up.
 
 ## Agent instructions
 
