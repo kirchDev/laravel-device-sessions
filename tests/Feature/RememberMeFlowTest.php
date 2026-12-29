@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Illuminate\Auth\SessionGuard;
-use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
@@ -88,56 +87,6 @@ it('does not log a returning user in without the device cookie', function () {
     expect($guard2->user())->toBeNull();
 });
 
-/**
- * Log the user in with "remember me" and return the cookies the response queues.
- *
- * @return array{recallerName: string, recaller: ?Symfony\Component\HttpFoundation\Cookie, device: ?Symfony\Component\HttpFoundation\Cookie}
- */
-function rememberLogin(Authenticatable $user): array
-{
-    $loginRequest = Request::create('/login', 'POST');
-    $loginRequest->setLaravelSession(app('session')->driver());
-    app()->instance('request', $loginRequest);
-
-    Auth::forgetGuards();
-    /** @var SessionGuard $guard */
-    $guard = Auth::guard('web');
-    $guard->setRequest($loginRequest);
-    $guard->login($user, true);
-
-    $queued = collect(Cookie::getQueuedCookies());
-
-    return [
-        'recallerName' => $guard->getRecallerName(),
-        'recaller' => $queued->first(fn ($c) => $c->getName() === $guard->getRecallerName()),
-        'device' => $queued->first(fn ($c) => $c->getName() === 'device'),
-    ];
-}
-
-/**
- * A fresh request that carries only the given cookies, resolved through the guard.
- *
- * @param  array{recallerName: string, recaller: ?Symfony\Component\HttpFoundation\Cookie, device: ?Symfony\Component\HttpFoundation\Cookie}  $cookies
- */
-function recallFrom(array $cookies): SessionGuard
-{
-    app('session')->driver()->flush();
-    Auth::forgetGuards();
-    Cookie::flushQueuedCookies();
-
-    $returning = Request::create('/');
-    $returning->setLaravelSession(app('session')->driver());
-    $returning->cookies->set($cookies['recallerName'], $cookies['recaller']?->getValue());
-    $returning->cookies->set('device', $cookies['device']?->getValue());
-    app()->instance('request', $returning);
-
-    /** @var SessionGuard $guard */
-    $guard = Auth::guard('web');
-    $guard->setRequest($returning);
-
-    return $guard;
-}
-
 it('binds a device token for a user whose remember_token column predates the package', function () {
     $user = makeUser();
     DB::table('users')->where('id', $user->getKey())->update(['remember_token' => 'left-over-from-stock-laravel']);
@@ -177,21 +126,6 @@ it('stamps the device as used when a remember token logs the user back in', func
 
     expect($device->refresh()->last_used_at->greaterThan(now()->subMinute()))->toBeTrue();
 });
-
-/**
- * Log in with "remember me" from a browser with a session of its own, as a second device would.
- *
- * @return array{recallerName: string, recaller: ?Symfony\Component\HttpFoundation\Cookie, device: ?Symfony\Component\HttpFoundation\Cookie}
- */
-function rememberLoginFromNewBrowser(Authenticatable $user): array
-{
-    app('session')->driver()->flush();
-    app('session')->driver()->setId(null);
-    Cookie::flushQueuedCookies();
-
-    // A browser of its own also means a user loaded fresh, without the last login's token.
-    return rememberLogin(Auth::guard('web')->getProvider()->retrieveById($user->getAuthIdentifier()));
-}
 
 it('ends the remember-me login of the device that logs out and of no other', function (string $logout) {
     $user = makeUser();

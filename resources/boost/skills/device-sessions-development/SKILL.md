@@ -1,6 +1,6 @@
 ---
 name: device-sessions-development
-description: 'Work with kirchdev/laravel-device-sessions: build the device list, revoke and rename devices, wire device-bound remember-me and Fortify, swap a contract, and test all of it.'
+description: 'Use kirchdev/laravel-device-sessions to list devices, revoke one device, rename devices, set up device-bound remember-me, integrate Fortify, swap a contract or test device tracking.'
 ---
 
 # Device sessions development
@@ -11,25 +11,44 @@ appear in an application that uses `kirchdev/laravel-device-sessions`.
 
 ## Listing, revoking and renaming
 
-The package ships **no routes and no controllers** — the response shape stays the application's.
-Every operation is a plain action resolved from the container:
+The package ships **no routes and no controllers**. Pass the authenticated `$user` to each action.
+Use these examples in separate application methods.
+
+### List devices
+
+For a read-only "Where am I signed in?" screen, fetch the user's active devices, most recently
+seen first. The list action makes no changes. Choose which fields to display in the application.
 
 ```php
-use KirchDev\DeviceSessions\Actions\{
-    ListUserDevices, RevokeUserDevice, RevokeOtherUserDevices, UpdateUserDeviceName
-};
+use KirchDev\DeviceSessions\Actions\ListUserDevices;
 
-$devices = app(ListUserDevices::class)->execute($user);              // active devices, last-seen first
-app(RevokeUserDevice::class)->execute($user, $deviceId);             // bool — revokes the device + its tokens
-app(RevokeOtherUserDevices::class)->execute($user, $currentDeviceId); // keep only the current device
-app(UpdateUserDeviceName::class)->execute($user, $deviceId, 'Work Laptop');
+return app(ListUserDevices::class)->execute($user);
 ```
 
+### Revoke one device
+
+Pass the **selected** row's key as a string in `$deviceId`. The action returns `false` if the device
+is missing, belongs to someone else or has already been revoked. On success it marks only that
+device and its active remember tokens as revoked. Other devices keep their tokens.
+
+```php
+use KirchDev\DeviceSessions\Actions\RevokeUserDevice;
+
+return app(RevokeUserDevice::class)->execute($user, $deviceId);
+```
+
+That browser can no longer sign in with its old cookies. An open Laravel session continues and
+the tracking middleware creates a new device on its next request.
+
+### Other device operations
+
+- To revoke **all other** devices, pass the current device ID to
+  `app(RevokeOtherUserDevices::class)->execute($user, $currentDeviceId)`.
+- To rename a device, use `app(UpdateUserDeviceName::class)->execute($user, $deviceId, 'Work Laptop')`.
+  Both actions live in `KirchDev\DeviceSessions\Actions`.
 - Mark "this device" from `$user->currentDevice()` / `$user->currentDeviceId()`, or from the
   `current_device_id` request attribute the tracking middleware sets. Do not re-derive it from the
   cookie.
-- Every action takes the `$user` as its first argument and scopes to that user's devices, so a
-  device id coming from a request cannot reach another user's row.
 - Devices carry two timestamps on purpose: `last_seen_at` is any activity (throttled by
   `device-sessions.cache.last_seen_throttle`), `last_used_at` is activity plus remember-token use.
 - Revoked rows are kept for an audit/undo window and removed by `device-sessions:prune`
@@ -39,28 +58,51 @@ app(UpdateUserDeviceName::class)->execute($user, $deviceId, 'Work Laptop');
 Schedule::command('device-sessions:prune')->dailyAt('03:10');
 ```
 
-## Device-bound remember-me (the part that surprises people)
+## Device-bound remember-me
 
-Standard Laravel keeps one `remember_token` column per user, so a "sign out everywhere" is
-all-or-nothing. This package replaces the auth provider:
+Set the users provider in `config/auth.php` to `device-aware-eloquent` and keep your application's
+user model. The default `eloquent` driver still uses the user's single `remember_token` column.
 
 ```php
 // config/auth.php
 'providers' => [
     'users' => [
-        'driver' => 'device-aware-eloquent', // was 'eloquent'
+        'driver' => 'device-aware-eloquent',
         'model' => App\Models\User::class,
     ],
 ],
 ```
 
-- One active token per device, hashed at rest and rotated on login. `device-sessions.remember.lifetime`
-  is the expiry in minutes (`null` = never).
-- If the driver is left as `eloquent`, the device list still fills but nothing is device-bound —
-  that is the usual cause of "revoking a device does not log it out".
-- The device itself comes from the tracking middleware
-  (`KirchDev\DeviceSessions\Http\Middleware\TrackAuthenticatedUserDevice`), which must be aliased and
-  attached to the authenticated routes. A route group without it produces no device rows.
+### Remember this browser
+
+When the user opts in, pass the login credentials to Laravel's session guard with remember-me enabled.
+
+```php
+use Illuminate\Support\Facades\Auth;
+
+return Auth::attempt($credentials, remember: true);
+```
+
+The provider binds the remember token to this device. After the session expires, the browser needs
+both its remember cookie and the matching device cookie to sign in again. A missing device cookie
+or one from another browser fails even for the same user.
+
+Each device has one active token, hashed at rest and rotated on a new remembered login.
+`device-sessions.remember.lifetime` sets the expiry in minutes (`null` = never). Attach
+`KirchDev\DeviceSessions\Http\Middleware\TrackAuthenticatedUserDevice` to authenticated routes
+to track activity and record devices even for logins without remember-me.
+
+### Log out this browser
+
+Use the application's usual Laravel logout flow. With `device-sessions.events.enabled` on (the
+default), the logout event revokes only this browser's remember token. Its device row remains
+active, and other browsers stay remembered.
+
+```php
+use Illuminate\Support\Facades\Auth;
+
+Auth::logout();
+```
 
 ## Events and Fortify
 
@@ -71,10 +113,9 @@ all-or-nothing. This package replaces the auth provider:
 Event::listen(fn (DeviceTouched $event) => $event->user->forceFill(['last_seen_at' => now()])->save());
 ```
 
-- `Auth::logout()` revokes the current device's remember token and no other; the device row stays active.
-  `Auth::logoutOtherDevices()` keeps the current device remembered.
-- `device-sessions.events.revoke_other_devices_on_other_device_logout` mirrors
-  `Auth::logoutOtherDevices()` onto the device rows; `events.enabled` turns the listeners off wholesale.
+- With the default listeners, `Auth::logoutOtherDevices($password)` keeps the current device
+  remembered and revokes the other devices. The latter follows
+  `device-sessions.events.revoke_other_devices_on_other_device_logout`.
 - Fortify is **never required**. A bridge listener queues the device cookie at the two-factor
   challenge — where the `Login` event has not fired yet — and is registered only when Fortify is
   installed. A different 2FA flow needs its own bridge, written against the `DeviceResolver` contract

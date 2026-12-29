@@ -9,15 +9,21 @@ This package binds Laravel's remember-me logins to the browser they were issued 
 
 ## Get started
 
-In a Laravel 13 application with PHP 8.4 or newer, install the package and publish its migrations:
+In a Laravel 13 application with PHP 8.4 or newer, install the package and publish its configuration. Laravel registers the service provider automatically.
 
 ```bash
 composer require kirchdev/laravel-device-sessions
+php artisan vendor:publish --tag=device-sessions-config
+```
+
+Before migrating, check `keys.*` and `table_names.*` in `config/device-sessions.php`. Both `keys.primary_key_type` and `keys.user_key_type` default to `id`. Set `keys.user_key_type` to match the primary key type of your users table (`id`, `uuid` or `ulid`).
+
+Publish the migrations once. They read these settings when you run them.
+
+```bash
 php artisan vendor:publish --tag=device-sessions-migrations
 php artisan migrate
 ```
-
-The migrations read the configuration when they run. To change `device-sessions.keys.*` or `table_names.*`, publish the config with `--tag=device-sessions-config` and set them before migrating; `keys.user_key_type` must match the primary key of the users table. Every key is documented inline in `config/device-sessions.php`. The package registers its service provider automatically.
 
 Add the `HasDeviceSessions` trait to the authenticatable model, and switch its auth provider to the device-aware driver:
 
@@ -57,9 +63,23 @@ Route::middleware(['auth', 'track.device'])->group(function () {
 });
 ```
 
-Remember-me logins are now device-bound, and the device list fills automatically. Consuming applications that run Laravel Boost get the same material through `resources/boost/`.
+Remember-me logins are now device-bound, and the device list fills automatically.
+
+If you use Laravel Boost, run `php artisan boost:install` and choose **AI Guidelines** and **Agent Skills**. Select `kirchdev/laravel-device-sessions` from the third-party packages to install its guideline and the `device-sessions-development` skill.
 
 ## Sections
 
-::page-cards
+### Concepts
+
+::page-cards{path="/concepts"}
+::
+
+### Guides
+
+::page-cards{path="/guides"}
+::
+
+### Contributing
+
+::page-cards{path="/contributing"}
 ::
