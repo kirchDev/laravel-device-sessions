@@ -1,5 +1,23 @@
 # Changelog
 
+# 0.8.0 (2026-12-29)
+
+## Features
+
+- **docs:** add the generated brand assets (#70, [92c1410](https://github.com/kirchdev/laravel-device-sessions/commit/92c141020f20287d9d45ebafad187ec11f827fb5))
+
+## Bug Fixes
+
+- **devices:** name an iPhone or iPad after iOS (#81, [76c47f8](https://github.com/kirchdev/laravel-device-sessions/commit/76c47f8b34f01d30265a229759f1e54f15a7b2ff))
+- **auth:** issue expiring remember tokens with immutable dates (#82, [46e36f4](https://github.com/kirchdev/laravel-device-sessions/commit/46e36f463363c0261be7ec4cd1600d164511081f))
+- **auth:** keep remember tokens in step with the session guard (#83, [ff01288](https://github.com/kirchdev/laravel-device-sessions/commit/ff01288ba33210b0922bab61b06143ebb7626a9d))
+
+## Documentation
+
+- link the package's ports to the other Laravel stacks (#63, [9ad2b2f](https://github.com/kirchdev/laravel-device-sessions/commit/9ad2b2f44ef57e4fb4f48e97db878b1032f1d389))
+- correct the test fixture's key type in the agent instructions (#63, [560b6e6](https://github.com/kirchdev/laravel-device-sessions/commit/560b6e680894e91097cbd62127be8c846e16ebeb))
+- name the frameworks Laravel for Go and Laravel for Rust (#68, [f58393a](https://github.com/kirchdev/laravel-device-sessions/commit/f58393af5feeb13a991740d0ce557fb9bddabaf5))
+
 ## [0.7.1](https://github.com/kirchDev/laravel-device-sessions/compare/v0.7.0...v0.7.1) (2026-11-25)
 
 
