@@ -2,7 +2,14 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use KirchDev\DeviceSessions\Actions\ListUserDevices;
+use KirchDev\DeviceSessions\Actions\RevokeUserDevice;
+use KirchDev\DeviceSessions\Http\Middleware\TrackAuthenticatedUserDevice;
+use KirchDev\DeviceSessions\Tests\Fixtures\User;
 
 /**
  * The directory Laravel Boost discovers this package's resources in. Boost reads the consumer's
@@ -226,6 +233,37 @@ function skillFrontmatter(string $content): array
     return $frontmatter;
 }
 
+function deviceSessionsSkill(): string
+{
+    return (string) file_get_contents(boostPath('skills/device-sessions-development/SKILL.md'));
+}
+
+/**
+ * Run the exact PHP shown under this heading without evaluating arbitrary Markdown as code.
+ */
+function runDeviceSessionExample(string $heading, string $import, Closure $example): mixed
+{
+    $sections = explode("### $heading\n", deviceSessionsSkill());
+    expect($sections)->toHaveCount(2, $heading);
+    $section = str($sections[1])->before("\n##")->toString();
+    preg_match_all('/^```php\R(.*?)^```$/ms', $section, $blocks);
+    expect($blocks[1])->toHaveCount(1, $heading);
+
+    $source = new ReflectionFunction($example);
+    $start = $source->getStartLine();
+    $body = array_slice(file($source->getFileName()), $start, $source->getEndLine() - $start - 1);
+    expect(trim($blocks[1][0]))->toBe("use $import;\n\n".trim(implode('', $body)), $heading);
+
+    return $example();
+}
+
+function revokeDeviceFromSkill(User $user, string $deviceId): bool
+{
+    return runDeviceSessionExample('Revoke one device', RevokeUserDevice::class, static function () use ($user, $deviceId) {
+        return app(RevokeUserDevice::class)->execute($user, $deviceId);
+    });
+}
+
 it('exposes the two directories Boost discovers a third-party package by', function () {
     expect(is_dir(boostPath('guidelines')))->toBeTrue()
         ->and(is_dir(boostPath('skills')))->toBeTrue();
@@ -291,4 +329,133 @@ it('gives every skill the frontmatter Boost requires', function () {
         expect($frontmatter['name'] ?? '')->toBe(basename($directory), $file)
             ->and($frontmatter['description'] ?? '')->not->toBe('', $file);
     }
+});
+
+it('routes device tasks to the published skill and leaves unrelated Laravel work out', function () {
+    $skill = skillFrontmatter(deviceSessionsSkill());
+    $guideline = str(renderGuideline(boostPath('guidelines/core.blade.php')))->squish();
+    $tasks = $guideline->after("Use `{$skill['name']}` to ")->before('.')->toString();
+
+    expect($guideline->toString())->toContain("Use `{$skill['name']}` to ")
+        ->toContain("Skip `{$skill['name']}` for unrelated Laravel tasks such as validating a contact form.");
+
+    $routes = [
+        'List devices' => class_basename(ListUserDevices::class),
+        'Revoke one device' => class_basename(RevokeUserDevice::class),
+        'Device-bound remember-me' => config('auth.providers.users.driver'),
+    ];
+
+    foreach ($routes as $task => $api) {
+        expect($tasks)->toContain(strtolower($task))
+            ->and($skill['description'])->toContain(strtolower($task))
+            ->and($guideline->toString())->toContain("**$task** — `$api`");
+    }
+
+    expect($tasks)->not->toContain('validating a contact form')
+        ->and($skill['description'])->not->toContain('validating a contact form');
+});
+
+it('lists active devices for the signed-in user in last-seen order without writing', function () {
+    $user = makeUser();
+    $older = makeDevice($user, 'Laptop');
+    $older->update(['last_seen_at' => now()->subDay()]);
+    $recent = makeDevice($user, 'Phone');
+    $recent->update(['last_seen_at' => now()]);
+    makeDevice($user, 'Revoked')->update(['revoked_at' => now()]);
+    makeDevice(makeUser('other@example.com'), 'Other user');
+
+    DB::connection()->forgetRecordModificationState();
+    $devices = runDeviceSessionExample('List devices', ListUserDevices::class, static function () use ($user) {
+        return app(ListUserDevices::class)->execute($user);
+    });
+
+    expect($devices->modelKeys())->toBe([$recent->getKey(), $older->getKey()])
+        ->and(DB::connection()->hasModifiedRecords())->toBeFalse();
+});
+
+it('revokes only the selected device and its remember token', function () {
+    $user = makeUser();
+    $current = rememberLoginFromNewBrowser($user);
+    $selected = rememberLoginFromNewBrowser($user);
+    // With only two browsers, revoking every other device would give the same result.
+    $other = rememberLoginFromNewBrowser($user);
+    $deviceId = $selected['device']->getValue();
+
+    expect(recallFrom($selected)->id())->toBe($user->getKey())
+        ->and(recallFrom($current)->id())->toBe($user->getKey())
+        ->and($user->currentDeviceId())->not->toBe($deviceId);
+
+    $untouched = $user->devices()->whereKeyNot($deviceId)->with('rememberTokens')->get();
+    expect($untouched)->toHaveCount(2);
+
+    $revoked = revokeDeviceFromSkill($user, $deviceId);
+
+    $device = $user->devices()->findOrFail($deviceId);
+    expect($revoked)->toBeTrue()
+        ->and($device->revoked_at)->not->toBeNull()
+        ->and($device->rememberTokens()->sole()->revoked_at)->not->toBeNull()
+        ->and(app(ListUserDevices::class)->execute($user)->modelKeys())->toEqualCanonicalizing($untouched->modelKeys())
+        ->and($untouched->fresh('rememberTokens')->toArray())->toBe($untouched->toArray())
+        ->and(recallFrom($selected)->user())->toBeNull()
+        ->and(recallFrom($current)->id())->toBe($user->getKey())
+        ->and(recallFrom($other)->id())->toBe($user->getKey());
+});
+
+it('tracks a new device when an open Laravel session outlives revocation', function () {
+    $user = makeUser();
+    $deviceId = rememberLoginFromNewBrowser($user)['device']->getValue();
+    expect(revokeDeviceFromSkill($user, $deviceId))->toBeTrue();
+
+    // Keep the session but discard the guard's cached user. No remember cookie is sent.
+    Auth::forgetGuards();
+    $next = requestWith();
+    $next->setLaravelSession(app('session')->driver());
+    $next->cookies->set('device', $deviceId);
+    app()->instance('request', $next);
+    app(TrackAuthenticatedUserDevice::class)->handle($next, fn () => response()->noContent());
+
+    expect(Auth::id())->toBe($user->getKey())
+        ->and(Auth::viaRemember())->toBeFalse()
+        ->and($user->currentDevice($next))->not->toBeNull()
+        ->and($user->currentDeviceId($next))->not->toBe($deviceId);
+});
+
+it('requires the matching device cookie to remember the browser', function () {
+    $driver = config('auth.providers.users.driver');
+    expect(deviceSessionsSkill())->toContain("'driver' => '$driver',");
+
+    $user = makeUser();
+    $user->update(['password' => Hash::make('test-password')]);
+    $credentials = ['email' => $user->email, 'password' => 'test-password'];
+
+    $loggedIn = runDeviceSessionExample('Remember this browser', Auth::class, static function () use ($credentials) {
+        return Auth::attempt($credentials, remember: true);
+    });
+
+    expect($loggedIn)->toBeTrue();
+    $cookies = rememberCookies(Auth::guard('web'));
+    $other = rememberLoginFromNewBrowser($user);
+
+    expect(recallFrom([...$cookies, 'device' => null])->user())->toBeNull()
+        ->and(recallFrom([...$cookies, 'device' => $other['device']])->user())->toBeNull();
+
+    $guard = recallFrom($cookies);
+    expect($guard->id())->toBe($user->getKey())
+        ->and($guard->viaRemember())->toBeTrue();
+});
+
+it('logs out only the current browser and leaves its device active', function () {
+    $user = makeUser();
+    $current = rememberLoginFromNewBrowser($user);
+    $other = rememberLoginFromNewBrowser($user);
+    expect(recallFrom($current)->id())->toBe($user->getKey());
+
+    runDeviceSessionExample('Log out this browser', Auth::class, static function () {
+        Auth::logout();
+    });
+
+    expect(Auth::guest())->toBeTrue()
+        ->and($user->currentDevice())->not->toBeNull()
+        ->and(recallFrom($current)->user())->toBeNull()
+        ->and(recallFrom($other)->id())->toBe($user->getKey());
 });
