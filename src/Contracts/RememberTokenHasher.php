@@ -10,5 +10,5 @@ interface RememberTokenHasher
      * Hash a raw remember-me token for at-rest storage and lookup. Must be
      * deterministic so a presented token can be matched against the stored hash.
      */
-    public function hash(string $token): string;
+    public function hash(#[\SensitiveParameter] string $token): string;
 }

@@ -26,6 +26,8 @@ configured in `config/device-sessions.php`.
   `UpdateUserDeviceName` — all under `KirchDev\DeviceSessions\Actions`, all with `execute(...)`.
 - Read the current device through `$user->currentDevice()` / `$user->currentDeviceId()` or the
   `current_device_id` request attribute; do not re-derive it from the cookie.
+- Log the current device out with `Auth::logout()`: the package revokes that device's remember token and
+  no other. Do not revoke the device as well.
 - Revoked devices are retained for an audit window and removed by `device-sessions:prune`, which
   ships **unscheduled** — the application wires it into its own scheduler.
 
