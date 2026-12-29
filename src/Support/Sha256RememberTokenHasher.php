@@ -8,7 +8,7 @@ use KirchDev\DeviceSessions\Contracts\RememberTokenHasher;
 
 final class Sha256RememberTokenHasher implements RememberTokenHasher
 {
-    public function hash(string $token): string
+    public function hash(#[\SensitiveParameter] string $token): string
     {
         return hash('sha256', $token);
     }

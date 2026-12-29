@@ -152,9 +152,10 @@ $this->app->bind(
 Event::listen(fn (DeviceTouched $event) => $event->user->forceFill(['last_seen_at' => now()])->save());
 ```
 
-Two built-in integrations:
+Built-in integrations:
 
-- **`OtherDeviceLogout`** → revokes all other devices (mirrors `Auth::logoutOtherDevices()`); on by default, toggle via `device-sessions.events.*`.
+- **`Logout`** → ends remember-me on the current device only, so a copy of its cookies cannot log in again. Off together with `device-sessions.events.enabled`.
+- **`OtherDeviceLogout`** → revokes all other devices (mirrors `Auth::logoutOtherDevices()`) and keeps the current one remembered; revoking is on by default, toggle via `device-sessions.events.*`.
 - **Fortify two-factor** → a listener queues the device cookie at the 2FA challenge (where the `Login` event hasn't fired yet), auto-wired via `class_exists` so Fortify is never required. Using another 2FA flow? Write your own bridge against the `DeviceResolver` contract.
 
 ## 🧹 Pruning revoked devices

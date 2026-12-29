@@ -17,6 +17,7 @@ Standalone Composer library (no host app) that adds device-bound login sessions 
 - `last_seen_at` = any activity (throttled `TouchDeviceLastSeen`, which also fires `DeviceTouched`); `last_used_at` = that activity plus every remember-token login, which also stamps the token row. The package assumes no `users.last_seen_at`. Keep both device columns.
 - The provider stores no token in `users.remember_token`: a leftover value makes Laravel skip issuing one at login, so `retrieveById()` / `retrieveByCredentials()` clear it once and `updateRememberToken()` keeps the in-memory token from being saved. Keep both guards.
 - The `OtherDeviceLogout` → revoke-other-devices listener is toggled by `device-sessions.events.*` and on by default.
+- The session guard reads the remember token off the user model, which is always empty here. `SyncRememberTokenWithGuard` fills the gap: it revokes the current device's token at logout and replaces the empty one `logoutOtherDevices()` queues.
 - Fortify is never required: the bridge in `src/Integrations/Fortify/` registers only behind `class_exists(TwoFactorAuthenticationChallenged::class)`. Keep the guard.
 - Models are swappable via `device-sessions.models.*`, key type (id / uuid / ulid) via `HasConfigurableKey`. Hosts put `HasDeviceSessions` on their Authenticatable.
 

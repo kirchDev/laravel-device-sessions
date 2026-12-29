@@ -71,6 +71,8 @@ all-or-nothing. This package replaces the auth provider:
 Event::listen(fn (DeviceTouched $event) => $event->user->forceFill(['last_seen_at' => now()])->save());
 ```
 
+- `Auth::logout()` revokes the current device's remember token and no other; the device row stays active.
+  `Auth::logoutOtherDevices()` keeps the current device remembered.
 - `device-sessions.events.revoke_other_devices_on_other_device_logout` mirrors
   `Auth::logoutOtherDevices()` onto the device rows; `events.enabled` turns the listeners off wholesale.
 - Fortify is **never required**. A bridge listener queues the device cookie at the two-factor

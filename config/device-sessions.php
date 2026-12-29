@@ -132,10 +132,11 @@ return [
     | Lifecycle Events
     |--------------------------------------------------------------------------
     |
-    | When enabled, the package listens on Laravel core auth events. The
-    | OtherDeviceLogout listener revokes every other device for the user when
-    | Laravel's logoutOtherDevices() fires. Device tracking itself runs through
-    | the middleware and auth provider regardless of this flag.
+    | When enabled, the package listens on Laravel core auth events. A logout
+    | revokes the current device's remember token. Laravel's
+    | logoutOtherDevices() renews that token and revokes every other device of
+    | the user; the second flag turns only that revocation off. Device tracking
+    | itself runs through the middleware and auth provider regardless.
     |
     */
 
