@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Date;
 use KirchDev\DeviceSessions\Models\UserDevice;
+use KirchDev\DeviceSessions\Models\UserDeviceRememberToken;
 
 it('returns null for an empty remember token', function () {
     $user = makeUser();
@@ -41,3 +44,14 @@ it('sets an expiry on the token when a lifetime is configured', function () {
     expect($token->expires_at)->not->toBeNull()
         ->and($token->expires_at->isFuture())->toBeTrue();
 });
+
+it('sets the expiry for an application that uses immutable dates', function () {
+    Date::use(CarbonImmutable::class);
+    config()->set('device-sessions.remember.lifetime', 120);
+    app()->instance('request', requestWith());
+
+    $user = makeUser();
+    deviceProvider()->updateRememberToken($user, 'token-immutable');
+
+    expect(UserDeviceRememberToken::query()->sole()->expires_at)->toBeInstanceOf(CarbonImmutable::class);
+})->after(fn () => Date::useDefault());
