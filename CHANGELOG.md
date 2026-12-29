@@ -1,5 +1,15 @@
 # Changelog
 
+# 0.8.1 (2026-12-29)
+
+## Bug Fixes
+
+- **boost:** align device session examples with the package API (#86, [cacb248](https://github.com/kirchdev/laravel-device-sessions/commit/cacb248df3f8581488468bc02c13465c2b8fb460)) [#71](https://github.com/kirchdev/laravel-device-sessions/issues/71)
+
+## Documentation
+
+- **device-sessions:** complete the device session guides and navigation (#88, [3e9d06b](https://github.com/kirchdev/laravel-device-sessions/commit/3e9d06be34eb456b47a9650b4b4ed9df580131b2)) [#51](https://github.com/kirchdev/laravel-device-sessions/issues/51)
+
 # 0.8.0 (2026-12-29)
 
 ## Features
