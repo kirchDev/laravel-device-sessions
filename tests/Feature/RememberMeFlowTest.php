@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use KirchDev\DeviceSessions\Actions\RevokeUserDevice;
 use KirchDev\DeviceSessions\Models\UserDevice;
 use KirchDev\DeviceSessions\Models\UserDeviceRememberToken;
 
@@ -174,4 +176,78 @@ it('stamps the device as used when a remember token logs the user back in', func
     recallFrom($cookies)->user();
 
     expect($device->refresh()->last_used_at->greaterThan(now()->subMinute()))->toBeTrue();
+});
+
+/**
+ * Log in with "remember me" from a browser with a session of its own, as a second device would.
+ *
+ * @return array{recallerName: string, recaller: ?Symfony\Component\HttpFoundation\Cookie, device: ?Symfony\Component\HttpFoundation\Cookie}
+ */
+function rememberLoginFromNewBrowser(Authenticatable $user): array
+{
+    app('session')->driver()->flush();
+    app('session')->driver()->setId(null);
+    Cookie::flushQueuedCookies();
+
+    // A browser of its own also means a user loaded fresh, without the last login's token.
+    return rememberLogin(Auth::guard('web')->getProvider()->retrieveById($user->getAuthIdentifier()));
+}
+
+it('ends the remember-me login of the device that logs out and of no other', function (string $logout) {
+    $user = makeUser();
+    $first = rememberLoginFromNewBrowser($user);
+    $second = rememberLoginFromNewBrowser($user);
+
+    expect($first['device']->getValue())->not->toBe($second['device']->getValue());
+
+    recallFrom($first)->{$logout}();
+
+    expect(recallFrom($first)->user())->toBeNull()
+        ->and(recallFrom($second)->user()?->getAuthIdentifier())->toBe($user->getAuthIdentifier());
+})->with(['logout', 'logoutCurrentDevice']);
+
+it('leaves the remember token alone when a guard on another provider logs out', function () {
+    config()->set('auth.providers.plain', ['driver' => 'eloquent', 'model' => $this->userModelClass()]);
+    config()->set('auth.guards.plain', ['driver' => 'session', 'provider' => 'plain']);
+
+    $user = makeUser();
+    $cookies = rememberLogin($user);
+
+    recallFrom($cookies);
+    $plain = Auth::guard('plain');
+    $plain->setUser($user);
+    $plain->logout();
+
+    expect(recallFrom($cookies)->user())->not->toBeNull();
+});
+
+it('keeps the current device remembered after logging out the other devices', function () {
+    $user = makeUser();
+    $user->forceFill(['password' => Hash::make('secret-password')])->save();
+
+    $current = rememberLoginFromNewBrowser($user);
+    $other = rememberLoginFromNewBrowser($user);
+
+    $guard = recallFrom($current);
+    $guard->logoutOtherDevices('secret-password');
+    $renewed = [...$current, 'recaller' => Cookie::queued($guard->getRecallerName())];
+
+    expect(recallFrom($renewed)->user()?->getAuthIdentifier())->toBe($user->getAuthIdentifier())
+        ->and(recallFrom($current)->user())->toBeNull()
+        ->and(recallFrom($other)->user())->toBeNull()
+        ->and(UserDevice::query()->whereNull('revoked_at')->count())->toBe(1);
+});
+
+it('does not remember a revoked device again when it logs out the other devices', function () {
+    $user = makeUser();
+    $user->forceFill(['password' => Hash::make('secret-password')])->save();
+
+    $cookies = rememberLoginFromNewBrowser($user);
+    $guard = recallFrom($cookies);
+    $guard->user();
+    app(RevokeUserDevice::class)->execute($user, $cookies['device']->getValue());
+    $guard->logoutOtherDevices('secret-password');
+
+    expect(UserDeviceRememberToken::query()->whereNull('revoked_at')->exists())->toBeFalse()
+        ->and(UserDevice::query()->count())->toBe(1);
 });

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace KirchDev\DeviceSessions;
 
+use Illuminate\Auth\Events\CurrentDeviceLogout;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\OtherDeviceLogout;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Foundation\Application;
@@ -21,6 +23,7 @@ use KirchDev\DeviceSessions\Contracts\OsFamilyDetector;
 use KirchDev\DeviceSessions\Contracts\RememberTokenHasher;
 use KirchDev\DeviceSessions\Integrations\Fortify\QueueDeviceCookieOnTwoFactorChallenge;
 use KirchDev\DeviceSessions\Listeners\RevokeDevicesOnOtherDeviceLogout;
+use KirchDev\DeviceSessions\Listeners\SyncRememberTokenWithGuard;
 use KirchDev\DeviceSessions\Support\DefaultDeviceNameResolver;
 use KirchDev\DeviceSessions\Support\DefaultIpMasker;
 use KirchDev\DeviceSessions\Support\DefaultOsFamilyDetector;
@@ -110,6 +113,9 @@ class DeviceSessionsServiceProvider extends PackageServiceProvider
         if (! (bool) config('device-sessions.events.enabled', true)) {
             return;
         }
+
+        Event::listen([Logout::class, CurrentDeviceLogout::class], [SyncRememberTokenWithGuard::class, 'revokeOnLogout']);
+        Event::listen(OtherDeviceLogout::class, [SyncRememberTokenWithGuard::class, 'reissueOnOtherDeviceLogout']);
 
         if ((bool) config('device-sessions.events.revoke_other_devices_on_other_device_logout', true)) {
             Event::listen(OtherDeviceLogout::class, RevokeDevicesOnOtherDeviceLogout::class);

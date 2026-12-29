@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace KirchDev\DeviceSessions\Auth;
 
+use Carbon\CarbonInterface;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cookie;
 use KirchDev\DeviceSessions\Contracts\DeviceCookieFactory;
 use KirchDev\DeviceSessions\Contracts\DeviceResolver;
@@ -187,7 +187,7 @@ class DeviceAwareEloquentUserProvider extends EloquentUserProvider
         }
     }
 
-    private function rememberTokenExpiry(): ?Carbon
+    private function rememberTokenExpiry(): ?CarbonInterface
     {
         $lifetime = config('device-sessions.remember.lifetime');
 

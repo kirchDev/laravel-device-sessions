@@ -27,6 +27,7 @@ it('builds friendly device names from the user agent', function () {
 
     expect($resolver->resolve('Mozilla/5.0 (Windows NT 10.0) Chrome/120.0'))->toBe('Chrome on Windows')
         ->and($resolver->resolve('Mozilla/5.0 (Macintosh) Safari/605'))->toBe('Safari on macOS')
+        ->and($resolver->resolve('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604'))->toBe('Safari on iOS')
         ->and($resolver->resolve(null))->toBe('Unknown device');
 });
 
