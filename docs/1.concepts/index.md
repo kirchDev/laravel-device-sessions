@@ -4,7 +4,11 @@ description: 'How a login becomes a device, and what a device row does and does 
 icon: 'lucide:compass'
 ---
 
-The package hooks into three places — the auth provider, a middleware and an event listener — and none of them tells the whole story on its own. These pages trace how they fit.
+A device row links a browser to a user. The device cookie tells the package which row to look up.
 
-::page-cards
+## Why a browser can reappear after revocation
+
+Revoking a device disables its remember-me tokens. If the browser still has an open session, `track.device` can create a new row for it on the next authenticated request.
+
+::page-cards{path="/concepts"}
 ::
