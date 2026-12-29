@@ -26,9 +26,10 @@ final class DefaultDeviceNameResolver implements DeviceNameResolver
 
         $platform = match (true) {
             str_contains($agent, 'windows') => 'Windows',
-            str_contains($agent, 'mac os') || str_contains($agent, 'macintosh') => 'macOS',
             str_contains($agent, 'android') => 'Android',
+            // Before macOS: an iPhone's user agent also says "like Mac OS X".
             str_contains($agent, 'iphone') || str_contains($agent, 'ipad') || str_contains($agent, 'ios') => 'iOS',
+            str_contains($agent, 'mac os') || str_contains($agent, 'macintosh') => 'macOS',
             str_contains($agent, 'linux') => 'Linux',
             default => 'Unknown OS',
         };
